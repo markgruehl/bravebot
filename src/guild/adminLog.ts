@@ -49,6 +49,7 @@ const VIA_LABELS: Record<PlayEntryPoint, string> = {
   slash: '/play',
   panel: '/soundboard panel',
   'context-menu': 'message menu',
+  control: 'control hook',
 };
 
 function truncate(value: string, max: number): string {
@@ -164,7 +165,10 @@ function body(event: AdminLogEvent): string {
 
 /** Pure: render an event as message content (<= 2000 chars). */
 export function formatAdminLogEvent(event: AdminLogEvent): string {
-  const line = `${timestamp(event.at)} ${body(event)}`;
+  const onBehalf = event.controlBotId
+    ? ` · via control hook from bot <@${event.controlBotId}>${event.user ? ` on behalf of <@${event.user.id}>` : ''}`
+    : '';
+  const line = `${timestamp(event.at)} ${body(event)}${onBehalf}`;
   // Cap by UTF-16 length (>= code points), which is what the 2000 limit is safest against.
   return line.length <= MESSAGE_CONTENT_LIMIT ? line : line.slice(0, MESSAGE_CONTENT_LIMIT - 1) + '…';
 }

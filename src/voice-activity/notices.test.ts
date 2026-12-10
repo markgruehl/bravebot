@@ -125,7 +125,7 @@ function setup(opts: FakeOpts) {
   const state = (c: { id: string; name: string } | null | undefined) =>
     ({ guild, member, channelId: c?.id ?? null, channel: channel(c) }) as unknown as VoiceState;
   const ctx = {
-    config: { discordToken: 't', slackWebhook: opts.slackWebhook ?? null },
+    config: { discordToken: 't', slackWebhook: opts.slackWebhook ?? null, controlBotIds: [] },
     stats: {
       record,
       load: vi.fn(),

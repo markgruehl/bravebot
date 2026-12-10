@@ -90,7 +90,7 @@ export function makeCtx(opts: { ready?: boolean; library?: LibraryStore; botChan
   const statsMock = makeStatsMock();
   return {
     client: {} as BotContext['client'],
-    config: { discordToken: 't', slackWebhook: null },
+    config: { discordToken: 't', slackWebhook: null, controlBotIds: [] },
     players: playersMock as unknown as PlayerManager,
     playersMock,
     guilds,
