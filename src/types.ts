@@ -32,7 +32,7 @@ export interface UserRef {
 export type PlayMode = 'interrupt' | 'queue';
 
 /** Where the play request came from (for logs only). */
-export type PlayEntryPoint = 'slash' | 'panel' | 'context-menu';
+export type PlayEntryPoint = 'slash' | 'panel' | 'context-menu' | 'control';
 
 /** One-off uploaded attachment (from /play attachment or the message context menu). */
 export interface AttachmentSource {
@@ -423,6 +423,8 @@ export type FailureReason =
 
 interface LogEventBase {
   readonly at: Date;
+  /** Set when the action came through the control hook: the allow-listed bot that sent it. */
+  readonly controlBotId?: string;
 }
 
 export type AdminLogEvent =

@@ -33,6 +33,14 @@ export const LOG_CHANNEL_NAME = 'soundboard-log';
  */
 export const LIBRARY_TOPIC_MARKER = 'bravebot:library';
 export const LOG_TOPIC_MARKER = 'bravebot:log';
+/** Control hook channel (created by an admin by hand, never by the bot). Same discovery rules. */
+export const CONTROL_TOPIC_MARKER = 'bravebot:control';
+
+/** Control hook: messages longer than this are rejected unparsed. */
+export const CONTROL_MAX_CONTENT_LENGTH = 1000;
+/** Control hook: at most this many control messages per guild per window; the rest are ignored silently. */
+export const CONTROL_RATE_LIMIT = 10;
+export const CONTROL_RATE_WINDOW_MS = 60_000;
 
 /** Default play mode when none is given (panel buttons, context menu, /play without mode). */
 export const DEFAULT_PLAY_MODE = 'interrupt' as const;

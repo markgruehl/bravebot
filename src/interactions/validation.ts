@@ -50,6 +50,7 @@ export const PLAY_ACTION_BY_VIA: Readonly<Record<PlayEntryPoint, string>> = {
   slash: '/play',
   panel: 'panel button',
   'context-menu': 'context menu',
+  control: 'control hook play',
 };
 
 /** Truncate to Discord's content limit (or `max`), appending an ellipsis when cut. */

@@ -24,7 +24,7 @@ export const MESSAGE_CONTENT_LIMIT = 2000;
 /** Tag inside the JSON payload so unrelated JSON in the channel is never mistaken for a sound. */
 const PAYLOAD_TAG = 'sound';
 
-const SNOWFLAKE = /^\d{5,25}$/;
+export const SNOWFLAKE = /^\d{5,25}$/;
 const FENCED_BLOCK = /```[ \t]*([a-zA-Z]*)[ \t]*\r?\n([\s\S]*?)\r?\n?```/g;
 
 function payloadJson(meta: LibrarySoundMetadata): string {
@@ -92,22 +92,25 @@ function validatePayload(value: unknown): LibrarySoundMetadata | null {
   return null;
 }
 
-function tryParse(json: string): LibrarySoundMetadata | null {
-  try {
-    return validatePayload(JSON.parse(json.trim()));
-  } catch {
-    return null;
-  }
-}
-
-export function parseSoundMetadata(content: string): LibrarySoundMetadata | null {
+/**
+ * First payload `validate` accepts from a fenced ```json (or unlabelled) block, else from a
+ * bare JSON object in the content. Null when none is valid. Never throws.
+ */
+export function parseJsonPayload<T>(content: string, validate: (value: unknown) => T | null): T | null {
+  const tryParse = (json: string): T | null => {
+    try {
+      return validate(JSON.parse(json.trim()));
+    } catch {
+      return null;
+    }
+  };
   if (typeof content !== 'string' || content.length === 0) return null;
   try {
     for (const match of content.matchAll(FENCED_BLOCK)) {
       const lang = (match[1] ?? '').toLowerCase();
       if (lang !== '' && lang !== 'json') continue;
-      const meta = tryParse(match[2] ?? '');
-      if (meta) return meta;
+      const payload = tryParse(match[2] ?? '');
+      if (payload) return payload;
     }
     // Tolerate a bare JSON object (e.g. an admin re-posting without the fence).
     const start = content.indexOf('{');
@@ -117,6 +120,10 @@ export function parseSoundMetadata(content: string): LibrarySoundMetadata | null
   } catch {
     return null;
   }
+}
+
+export function parseSoundMetadata(content: string): LibrarySoundMetadata | null {
+  return parseJsonPayload(content, validatePayload);
 }
 
 export function metadataToSound(meta: LibrarySoundMetadata, ids: { id: string; guildId: string }): LibrarySound {

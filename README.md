@@ -92,6 +92,43 @@ How it works:
 
 A message that is exactly `ping` gets the reply `pong`.
 
+### Control hook
+
+Optional. Lets another bot that you trust (for example a voice assistant) ask bravebot to play a saved library sound, skip or stop, on behalf of a person in voice. It is off unless `CONTROL_BOT_IDS` is set.
+
+**Setup** (per server):
+
+1. Create a **private** text channel by hand (bravebot never creates it). Deny **View Channel** to `@everyone`.
+2. Put `bravebot:control` anywhere in the channel **topic**.
+3. Give both bots access on that channel: the other bot needs **View Channel** and **Send Messages**; bravebot needs **View Channel**, **Read Message History** and **Add Reactions** (Add Reactions is not in the invite permissions below, so add it on the channel). No extra gateway intent is needed: adding a reaction does not need `GuildMessageReactions`.
+4. Set `CONTROL_BOT_IDS` to the other bot's user id (comma-separate several) and restart bravebot.
+
+If several channels have the marker, the oldest private one is used, as with the library. A marked channel that `@everyone` can view is ignored entirely.
+
+**Protocol:** the other bot posts a JSON object in the control channel, bare or in a ` ```json ` block:
+
+| `cmd` | Fields | Does the same as |
+| --- | --- | --- |
+| `play` | `"sound"`: library sound name (exact, case-insensitive), optional `"mode"`: `"interrupt"` (default) or `"queue"` | `/play sound` |
+| `skip` | none | `/skip` |
+| `stop` | none | `/stop` |
+
+Every message also carries `"bravebot":"control"`, `"v":1`, `"voiceChannelId"` (the voice channel to act in) and `"requestedBy"` (the user id of the person who asked), for example:
+
+```json
+{"bravebot":"control","v":1,"cmd":"play","sound":"Airhorn","mode":"queue","voiceChannelId":"123456789012345678","requestedBy":"234567890123456789"}
+```
+
+bravebot answers only with a reaction on that message: ✅ when the command was carried out or queued, ❌ when it was rejected or failed. There is no reply message; the details go to the admin log.
+
+**Security:**
+
+- Only messages from a bot listed in `CONTROL_BOT_IDS`, in the private control channel, are read. Humans, other bots and bravebot's own messages are ignored.
+- Unknown fields, wrong types, malformed ids or names and messages over 1000 characters are rejected. Only saved library sounds can be played, never URLs or uploads.
+- `requestedBy` must be a person (not a bot) who is in `voiceChannelId` right now. The command then runs through the same code as the slash command, as that person: `play` needs **Use Soundboard** in that voice channel and is refused while bravebot is busy in another channel; `skip` and `stop` need that person to be in bravebot's voice channel. The other bot can never do more than the person could do themselves.
+- Admin log entries for these actions show the person and end with "via control hook from bot … on behalf of …".
+- At most 10 control messages per server per minute get an answer; the rest are ignored without a reaction, so two bots can never loop.
+
 ## Commands
 
 | Command | Description | Who can use it |
@@ -130,8 +167,8 @@ All commands work only in servers. Permissions are checked when a command runs, 
 | --- | --- |
 | `Guilds` | Servers, channels and slash commands |
 | `GuildVoiceStates` | Finding the caller's voice channel, leaving once nobody is left in the bot's channel, posting voice notices and seeing who is in voice right now for `/stats` |
-| `GuildMessages` | Receiving `ping` messages, and message deletes (library sounds and voice notices deleted by hand) |
-| `MessageContent` (privileged) | Reading message content for `ping` |
+| `GuildMessages` | Receiving `ping` and control hook messages, and message deletes (library sounds and voice notices deleted by hand) |
+| `MessageContent` (privileged) | Reading message content for `ping` and the control hook |
 
 ### Bot permissions (`3263504`)
 
@@ -156,6 +193,7 @@ Configuration comes only from environment variables (see [`.env.example`](.env.e
 | --- | --- | --- |
 | `DISCORD_BOT_TOKEN` | yes | Bot token |
 | `SLACK_WEBHOOK` | no | Slack incoming-webhook URL for mirroring voice notices. Leave it empty or unset to disable. |
+| `CONTROL_BOT_IDS` | no | Comma-separated user ids of bots allowed to use the [control hook](#control-hook). Leave it empty or unset to turn the control hook off. |
 
 ## Running
 

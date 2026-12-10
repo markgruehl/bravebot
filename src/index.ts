@@ -4,6 +4,7 @@
  */
 import { Client, Events, GatewayIntentBits, Partials, type Guild } from 'discord.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
+import { createControlHook } from './control/control.js';
 import { errorMessage, LibraryError } from './errors.js';
 import { createAdminLog } from './guild/adminLog.js';
 import { ensureChannels, ensureLogChannel } from './guild/setup.js';
@@ -250,9 +251,14 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
   });
 });
 
+const handleControlMessage = createControlHook();
+
 client.on(Events.MessageCreate, (message) => {
   handlePingMessage(message).catch((err: unknown) => {
     console.error('[ping] failed:', err);
+  });
+  handleControlMessage(ctx, message).catch((err: unknown) => {
+    console.error('[control] failed:', err);
   });
 });
 

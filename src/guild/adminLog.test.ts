@@ -105,6 +105,14 @@ describe('formatAdminLogEvent', () => {
     expect(lib).toContain('message menu');
   });
 
+  it('marks actions that came through the control hook with the bot and the requester', () => {
+    const stop = formatAdminLogEvent({ type: 'stop', at, user, voiceChannelId: VC, stopped: null, cleared: 0, controlBotId: '999' });
+    expect(stop).toContain(`via control hook from bot <@999> on behalf of <@${user.id}>`);
+    expect(formatAdminLogEvent({ type: 'stop', at, user, voiceChannelId: VC, stopped: null, cleared: 0 })).not.toContain(
+      'control hook',
+    );
+  });
+
   it('formats stop / skip / volume', () => {
     const stop = formatAdminLogEvent({ type: 'stop', at, user, voiceChannelId: VC, stopped: track(), cleared: 3 });
     expect(stop).toContain('Stop');
